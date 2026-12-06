@@ -398,14 +398,6 @@ document.querySelectorAll(".accordion details").forEach((details) => {
   });
 });
 
-document.querySelectorAll('a[href="#register"]').forEach((link) => {
-  link.addEventListener("click", (event) => {
-    event.preventDefault();
-    selectedRegistrationEvent = null;
-    openRegistrationForm({ scroll: true, focusFirstField: true });
-  });
-});
-
 document.querySelectorAll('a[href="#contact"]').forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -475,6 +467,11 @@ registrationForm.addEventListener("submit", async (event) => {
     return;
   }
 
+  if (!selectedRegistrationEvent) {
+    setMessage(registrationForm, "Please choose an introductory session and select Reserve Seat first.", true);
+    return;
+  }
+
   const payload = {
     ...formToObject(registrationForm)
   };
@@ -486,8 +483,8 @@ registrationForm.addEventListener("submit", async (event) => {
     gender: payload.gender,
     age: payload.age,
     question: "Registration form submission",
-    event_id: selectedRegistrationEvent ? String(selectedRegistrationEvent.id) : "",
-    event_title: selectedRegistrationEvent ? selectedRegistrationEvent.title : "",
+    event_id: String(selectedRegistrationEvent.id),
+    event_title: selectedRegistrationEvent.title,
     bucket: "BUCKET_B_REGISTERED",
   };
 
