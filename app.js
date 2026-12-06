@@ -1,8 +1,8 @@
 const WHATSAPP_NUMBER = "918981887910";
 const CLIENT_SITE_URL = "https://tmkolkata.org/";
 const ANALYTICS_FUNNEL_URL = window.TM_KOLKATA_ANALYTICS_URL || "https://analytics.tmkolkata.org/";
-const EVENT_FEED_URL = window.TM_KOLKATA_EVENTS_URL || ANALYTICS_FUNNEL_URL;
 const API_BASE_URL = window.TM_KOLKATA_API_URL || "https://tm-kolkata-backend-production.up.railway.app";
+const EVENT_FEED_URL = window.TM_KOLKATA_EVENTS_URL || API_BASE_URL;
 
 const navToggle = document.querySelector(".nav-toggle");
 const siteNav = document.querySelector("#mobile-menu");
@@ -27,37 +27,6 @@ const spySections = Array.from(navLinks)
   .filter(Boolean);
 let publishedEvents = [];
 let selectedRegistrationEvent = null;
-
-function getNextWeekdayDate(targetWeekday, hour, minute) {
-  const date = new Date();
-  const daysUntilTarget = (targetWeekday + 7 - date.getDay()) % 7 || 7;
-  date.setDate(date.getDate() + daysUntilTarget);
-  date.setHours(hour, minute, 0, 0);
-  return date.toISOString();
-}
-
-function getFallbackEvents() {
-  return [
-    {
-      id: "fallback-bhadreswar",
-      title: "Bhadreswar Center Introductory Session",
-      event_mode: "In-Person",
-      kolkata_region: "Bhadreswar",
-      event_date: getNextWeekdayDate(6, 17, 0),
-      venue: "Bhadreswar Center | Active In-Person Center",
-      description: "A free introductory talk at the local TM center."
-    },
-    {
-      id: "fallback-online",
-      title: "Online Intro Session",
-      event_mode: "Virtual",
-      kolkata_region: "Online",
-      event_date: getNextWeekdayDate(5, 20, 30),
-      venue: "Online",
-      description: "Upcoming Friday 8:30 PM IST."
-    }
-  ];
-}
 
 function getTrafficAttribution() {
   const params = new URLSearchParams(window.location.search);
@@ -204,23 +173,19 @@ function escapeHtml(value) {
 }
 
 function eventLabel(event) {
-  if (String(event.id).startsWith("fallback-online")) {
-    return "Online Intro Session - Upcoming Friday 8:30 PM IST";
-  }
-
-  if (String(event.id).startsWith("fallback-bhadreswar")) {
-    return "Bhadreswar Center | Active In-Person Center";
-  }
-
   return `${formatEventDate(event.event_date)} - ${getDisplayRegion(event.kolkata_region)}`;
 }
 
 function renderEvents(events) {
-  const sessions = events.length ? events : getFallbackEvents();
-  publishedEvents = sessions;
+  publishedEvents = events;
   eventGrid.innerHTML = "";
 
-  sessions.forEach((tmEvent) => {
+  if (!events.length) {
+    eventGrid.innerHTML = "<p class=\"events-empty\">New introductory sessions will be announced here soon.</p>";
+    return;
+  }
+
+  events.forEach((tmEvent) => {
     const card = document.createElement("article");
     card.className = "event-card";
     const venueDesc = tmEvent.description
@@ -253,13 +218,8 @@ async function loadEvents() {
     const events = await response.json();
     renderEvents(Array.isArray(events) ? events : []);
   } catch (error) {
-    try {
-      const fallbackEvents = await fetchJson("/api/events");
-      renderEvents(Array.isArray(fallbackEvents) ? fallbackEvents : []);
-    } catch (fallbackError) {
-      console.warn("TM Kolkata event feed failed", error, fallbackError);
-      renderEvents([]);
-    }
+    console.warn("TM Kolkata event feed failed", error);
+    renderEvents([]);
   }
 }
 
