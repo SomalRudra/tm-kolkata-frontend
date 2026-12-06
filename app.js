@@ -8,11 +8,16 @@ const navToggle = document.querySelector(".nav-toggle");
 const siteNav = document.querySelector("#mobile-menu");
 const siteHeader = document.querySelector(".site-header");
 const videoModal = document.querySelector("#video-modal");
+const registrationSuccessModal = document.querySelector("#registration-success-modal");
 const openVideoButtons = document.querySelectorAll("[data-open-video]");
 const closeVideoButtons = document.querySelectorAll("[data-close-video]");
+const closeRegistrationSuccessButtons = document.querySelectorAll("[data-close-registration-success]");
 const registrationSection = document.querySelector("#register");
 const registrationForm = registrationSection.querySelector("form");
 const registrationToggle = document.querySelector("[data-toggle-registration]");
+const contactSection = document.querySelector("#contact");
+const contactForm = document.querySelector("#contact-form");
+const contactToggle = document.querySelector("[data-toggle-contact]");
 const eventGrid = document.querySelector("#event-grid");
 const tabButtons = document.querySelectorAll("[role='tab'][data-tab]");
 const tabPanels = document.querySelectorAll("[role='tabpanel'][data-panel]");
@@ -98,17 +103,22 @@ function persistLead(type, payload) {
 
 async function postIfConfigured(endpoint, payload) {
   if (!API_BASE_URL) {
-    return;
+    return false;
   }
 
   try {
-    await fetch(`${API_BASE_URL}${endpoint}`, {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
+    if (!response.ok) {
+      throw new Error(`TM Kolkata API callback failed with ${response.status}`);
+    }
+    return true;
   } catch (error) {
     console.warn("TM Kolkata API callback failed", error);
+    return false;
   }
 }
 
@@ -277,6 +287,17 @@ function closeVideoModal() {
   document.body.classList.remove("modal-open");
 }
 
+function openRegistrationSuccessModal() {
+  registrationSuccessModal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  registrationSuccessModal.querySelector(".modal-close").focus();
+}
+
+function closeRegistrationSuccessModal() {
+  registrationSuccessModal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("modal-open");
+}
+
 function setRegistrationOpen(isOpen) {
   registrationSection.classList.toggle("is-open", isOpen);
   registrationForm.hidden = !isOpen;
@@ -299,6 +320,25 @@ function openRegistrationForm({ scroll = true, focusFirstField = false } = {}) {
 }
 
 setRegistrationOpen(false);
+
+function setContactOpen(isOpen) {
+  contactSection.classList.toggle("is-open", isOpen);
+  contactForm.hidden = !isOpen;
+  contactToggle.setAttribute("aria-expanded", String(isOpen));
+  contactToggle.textContent = isOpen ? "Hide Contact Form" : "Contact Us";
+}
+
+function openContactForm({ scroll = true, focusFirstField = false } = {}) {
+  setContactOpen(true);
+  if (scroll) {
+    contactSection.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  if (focusFirstField) {
+    window.setTimeout(() => contactForm.elements.fullName.focus(), 350);
+  }
+}
+
+setContactOpen(false);
 
 function updateHeaderState() {
   siteHeader.classList.toggle("is-scrolled", window.scrollY > 50);
@@ -406,6 +446,13 @@ document.querySelectorAll('a[href="#register"]').forEach((link) => {
   });
 });
 
+document.querySelectorAll('a[href="#contact"]').forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
+    openContactForm({ scroll: true, focusFirstField: true });
+  });
+});
+
 if (registrationToggle) {
   registrationToggle.addEventListener("click", () => {
     const isOpen = registrationSection.classList.contains("is-open");
@@ -416,6 +463,20 @@ if (registrationToggle) {
     }
   });
 }
+
+if (contactToggle) {
+  contactToggle.addEventListener("click", () => {
+    const isOpen = contactSection.classList.contains("is-open");
+    setContactOpen(!isOpen);
+    if (!isOpen) {
+      window.setTimeout(() => contactForm.elements.fullName.focus(), 150);
+    }
+  });
+}
+
+closeRegistrationSuccessButtons.forEach((button) => {
+  button.addEventListener("click", closeRegistrationSuccessModal);
+});
 
 eventGrid.addEventListener("click", (event) => {
   const button = event.target.closest("[data-event-id]");
@@ -443,6 +504,9 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && videoModal.getAttribute("aria-hidden") === "false") {
     closeVideoModal();
   }
+  if (event.key === "Escape" && registrationSuccessModal.getAttribute("aria-hidden") === "false") {
+    closeRegistrationSuccessModal();
+  }
 });
 
 registrationForm.addEventListener("submit", async (event) => {
@@ -467,28 +531,38 @@ registrationForm.addEventListener("submit", async (event) => {
     bucket: "BUCKET_B_REGISTERED",
   };
 
+  const registrationSaved = await postIfConfigured("/api/leads/register", registrationPayload);
+  if (!registrationSaved) {
+    setMessage(registrationForm, "We could not complete your registration. Please try again.", true);
+    return;
+  }
+
   persistLead("registrations", registrationPayload);
   triggerJsonCallback("tmKolkataRegistration", registrationPayload);
   trackAnalyticsFunnel("registration_submitted", registrationPayload);
-  await postIfConfigured("/api/leads/register", registrationPayload);
 
   registrationForm.reset();
   selectedRegistrationEvent = null;
   setRegistrationOpen(false);
-  setMessage(registrationForm, "Thank you. Your intro talk registration has been received.");
+  openRegistrationSuccessModal();
+});
 
+contactForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!validateForm(contactForm)) {
+    return;
+  }
+
+  const payload = formToObject(contactForm);
   const whatsappMessage = [
-    "Hello, I am interested in Transcendental Meditation Kolkata.",
+    "Hello, I have a question about Transcendental Meditation Kolkata.",
     "",
     `Name: ${payload.fullName}`,
-    `Phone: ${payload.phone}`,
-    `Email: ${payload.email}`,
-    `Gender: ${payload.gender}`,
-    `Age: ${payload.age}`,
     "",
-    "Question:",
-    payload.question
+    "Message:",
+    payload.message
   ].join("\n");
+
   window.location.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage)}`;
 });
 

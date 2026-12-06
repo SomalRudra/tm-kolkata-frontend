@@ -460,7 +460,6 @@
               <button class="registration-toggle" type="button" data-toggle-registration aria-expanded="false">
                 Register Free For TM Course
               </button>
-              <h3>Fill in your details, we will reach out to you.</h3>
             </div>
             <form class="form-panel" method="post" novalidate hidden>
               <div class="form-grid">
@@ -493,11 +492,17 @@
               <details><summary>What happens after the introductory talk?</summary><p>Introductory sessions are hosted live online to easily accommodate learners across West Bengal, Jharkhand, Tripura, and Bihar. Core 1-on-1 personal instruction is always taught in person at our established state centers, including our West Bengal center in Bhadreswar.</p></details>
             </div>
           </div>
-          <aside class="question-panel">
+          <aside id="contact" class="question-panel contact-panel" aria-live="polite">
             <span class="type-tag online">Quick Help</span>
             <h3>Have a question?</h3>
             <p>Message the Kolkata coordination team directly on WhatsApp.</p>
-            <a class="button primary full-width" href="#register">Ask on WhatsApp</a>
+            <button class="button primary full-width" type="button" data-toggle-contact aria-expanded="false">Contact Us</button>
+            <form id="contact-form" class="contact-form" novalidate hidden>
+              <label>Full Name <input name="fullName" type="text" autocomplete="name" required minlength="2"></label>
+              <label>Your Message <textarea name="message" rows="4" required minlength="4"></textarea></label>
+              <button class="button primary full-width" type="submit">Ask on WhatsApp</button>
+              <p class="form-message" role="status" aria-live="polite"></p>
+            </form>
           </aside>
         </div>
       </section>
@@ -520,7 +525,7 @@
         </div>
         <div>
           <strong>Contact</strong>
-          <a class="text-button" href="#register">Ask on WhatsApp</a>
+          <a class="text-button" href="#contact">Contact Us</a>
         </div>
       </div>
       <div class="footer-disclosure" id="privacy">
@@ -537,7 +542,16 @@
       </p>
     </footer>
 
-    <a class="whatsapp-float" href="#register" aria-label="Ask on WhatsApp">Ask on WhatsApp</a>
+    <a class="whatsapp-float" href="#contact" aria-label="Ask on WhatsApp">Ask on WhatsApp</a>
+
+    <div id="registration-success-modal" class="modal" aria-hidden="true">
+      <div class="modal-backdrop" data-close-registration-success></div>
+      <section class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="registration-success-title">
+        <button class="modal-close" type="button" aria-label="Close registration confirmation" data-close-registration-success>&times;</button>
+        <h2 id="registration-success-title">Registration received</h2>
+        <p>Thank you. The Kolkata coordination team will contact you soon with the next steps.</p>
+      </section>
+    </div>
 
     <div id="video-modal" class="modal" aria-hidden="true">
       <div class="modal-backdrop" data-close-video></div>

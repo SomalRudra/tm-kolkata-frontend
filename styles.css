@@ -1301,6 +1301,18 @@ textarea {
   font-weight: 800;
 }
 
+.contact-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+  text-align: left;
+}
+
+.contact-form textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+
 .founder-band {
   background: var(--navy);
   color: #fff;
