@@ -525,7 +525,6 @@ registrationForm.addEventListener("submit", async (event) => {
     phone: payload.phone,
     gender: payload.gender,
     age: payload.age,
-    question: payload.question,
     event_id: selectedRegistrationEvent ? String(selectedRegistrationEvent.id) : "",
     event_title: selectedRegistrationEvent ? selectedRegistrationEvent.title : "",
     bucket: "BUCKET_B_REGISTERED",
